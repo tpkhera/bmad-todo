@@ -188,7 +188,7 @@ Web SPA served responsively across desktop and mobile browsers. Desktop interact
 
 ### Design System Choice
 
-**Tailwind CSS** — utility-first CSS framework with custom design tokens via `tailwind.config.js`.
+**Tailwind CSS** — utility-first CSS framework with design tokens via CSS-first configuration (Tailwind v4).
 
 No component library. Tailwind provides the vocabulary; we author the components.
 
@@ -204,7 +204,7 @@ No component library. Tailwind provides the vocabulary; we author the components
 ### Implementation Approach
 
 - Tailwind CSS v3+ via PostCSS plugin in the Vite build pipeline
-- Design tokens defined in `tailwind.config.js` under `theme.extend`
+- Design tokens defined via `@theme` blocks in CSS (Tailwind v4 CSS-first config)
 - Dark mode via `class` strategy — toggle `dark` class on `<html>` element
 - Component patterns extracted into React components (not `@apply` layers)
 - No additional CSS preprocessor — Tailwind + minimal custom CSS for animations

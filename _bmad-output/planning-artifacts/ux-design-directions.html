@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>bmad-todo — Design Directions</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #111; color: #E5E7EB; }
+
+  /* Nav */
+  .nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; background: #1A1D27; border-bottom: 1px solid #2E3140; display: flex; gap: 0; justify-content: center; }
+  .nav button { padding: 14px 28px; background: none; border: none; color: #6B7280; font-size: 14px; font-weight: 500; cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.2s; }
+  .nav button:hover { color: #E5E7EB; }
+  .nav button.active { color: #60A5FA; border-bottom-color: #60A5FA; }
+
+  /* Theme toggle in nav */
+  .theme-toggle { position: fixed; top: 10px; right: 20px; z-index: 101; background: #252836; border: 1px solid #2E3140; color: #E5E7EB; padding: 6px 14px; border-radius: 20px; cursor: pointer; font-size: 13px; }
+
+  /* Panels */
+  .panel { display: none; padding: 70px 20px 40px; min-height: 100vh; }
+  .panel.active { display: block; }
+
+  /* Direction wrapper */
+  .direction { max-width: 640px; margin: 0 auto; }
+  .direction-header { text-align: center; margin-bottom: 32px; }
+  .direction-header h2 { font-size: 20px; font-weight: 700; margin-bottom: 6px; }
+  .direction-header p { font-size: 14px; color: #6B7280; max-width: 460px; margin: 0 auto; }
+  .direction-header .tag { display: inline-block; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; padding: 3px 10px; border-radius: 10px; margin-top: 8px; }
+
+  /* ====== DIRECTION A: Minimal Float ====== */
+  .dir-a { --bg: #FAFAFA; --surface: #FFFFFF; --surface-alt: #F3F4F6; --border: #E5E7EB; --text-1: #111827; --text-2: #6B7280; --text-done: #9CA3AF; --accent: #3B82F6; --success: #10B981; --error: #EF4444; }
+  .dir-a.dark { --bg: #0F1117; --surface: #1A1D27; --surface-alt: #252836; --border: #2E3140; --text-1: #E5E7EB; --text-2: #6B7280; --text-done: #4B5563; --accent: #60A5FA; --success: #34D399; --error: #F87171; }
+  .dir-a .mock { background: var(--bg); border-radius: 12px; padding: 32px 24px; border: 1px solid var(--border); color: var(--text-1); }
+  .dir-a .mock-title { font-size: 24px; font-weight: 700; margin-bottom: 24px; }
+  .dir-a .mock-input { width: 100%; padding: 14px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; font-size: 16px; color: var(--text-1); outline: none; transition: border-color 0.15s; }
+  .dir-a .mock-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(59,130,246,0.15); }
+  .dir-a .mock-input::placeholder { color: var(--text-2); }
+  .dir-a .task-list { margin-top: 16px; display: flex; flex-direction: column; gap: 2px; }
+  .dir-a .task-item { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 8px; transition: background 0.15s; cursor: default; }
+  .dir-a .task-item:hover { background: var(--surface-alt); }
+  .dir-a .checkbox { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--border); flex-shrink: 0; transition: all 0.15s; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .dir-a .checkbox.checked { background: var(--success); border-color: var(--success); }
+  .dir-a .checkbox.checked::after { content: '✓'; color: white; font-size: 12px; font-weight: 700; }
+  .dir-a .task-text { flex: 1; font-size: 16px; }
+  .dir-a .task-text.done { text-decoration: line-through; color: var(--text-done); }
+  .dir-a .task-delete { opacity: 0; color: var(--text-2); cursor: pointer; font-size: 18px; transition: opacity 0.15s, color 0.15s; }
+  .dir-a .task-item:hover .task-delete { opacity: 1; }
+  .dir-a .task-delete:hover { color: var(--error); }
+  .dir-a .drag-handle { opacity: 0; color: var(--text-2); cursor: grab; font-size: 14px; transition: opacity 0.15s; margin-right: -4px; }
+  .dir-a .task-item:hover .drag-handle { opacity: 0.5; }
+  .dir-a .search-bar { width: 100%; padding: 10px 16px 10px 38px; background: var(--surface-alt); border: 1px solid transparent; border-radius: 8px; font-size: 14px; color: var(--text-1); margin-top: 16px; outline: none; transition: border-color 0.15s; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%236B7280' viewBox='0 0 16 16'%3E%3Cpath d='M11.742 10.344a6.5 6.5 0 10-1.397 1.398h-.001l3.85 3.85a1 1 0 001.415-1.414l-3.85-3.85zm-5.242.156a5 5 0 110-10 5 5 0 010 10z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: 12px center; }
+  .dir-a .search-bar:focus { border-color: var(--accent); background-color: var(--surface); }
+  .dir-a .search-bar::placeholder { color: var(--text-2); }
+  .dir-a .footer-bar { display: flex; justify-content: space-between; align-items: center; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); }
+  .dir-a .footer-bar span { font-size: 13px; color: var(--text-2); }
+  .dir-a .theme-btn { background: none; border: 1px solid var(--border); color: var(--text-2); padding: 6px 12px; border-radius: 6px; font-size: 13px; cursor: pointer; }
+
+  /* ====== DIRECTION B: Card Elevation ====== */
+  .dir-b { --bg: #F3F4F6; --surface: #FFFFFF; --surface-alt: #F9FAFB; --border: #E5E7EB; --text-1: #111827; --text-2: #6B7280; --text-done: #9CA3AF; --accent: #3B82F6; --success: #10B981; --error: #EF4444; }
+  .dir-b.dark { --bg: #0D0F14; --surface: #181B24; --surface-alt: #1F222D; --border: #282C3A; --text-1: #E5E7EB; --text-2: #6B7280; --text-done: #4B5563; --accent: #60A5FA; --success: #34D399; --error: #F87171; }
+  .dir-b .mock { background: var(--bg); border-radius: 12px; padding: 32px 24px; border: 1px solid var(--border); color: var(--text-1); }
+  .dir-b .mock-title { font-size: 24px; font-weight: 700; margin-bottom: 24px; }
+  .dir-b .mock-input-wrap { background: var(--surface); border-radius: 10px; padding: 4px; box-shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04); }
+  .dir-b .mock-input { width: 100%; padding: 14px 16px; background: transparent; border: none; font-size: 16px; color: var(--text-1); outline: none; }
+  .dir-b .mock-input::placeholder { color: var(--text-2); }
+  .dir-b .task-list { margin-top: 16px; display: flex; flex-direction: column; gap: 8px; }
+  .dir-b .task-card { display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: var(--surface); border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.05), 0 1px 2px rgba(0,0,0,0.03); transition: box-shadow 0.2s, transform 0.2s; cursor: default; }
+  .dir-b .task-card:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.08); transform: translateY(-1px); }
+  .dir-b .checkbox { width: 20px; height: 20px; border-radius: 6px; border: 2px solid var(--border); flex-shrink: 0; transition: all 0.15s; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .dir-b .checkbox.checked { background: var(--success); border-color: var(--success); }
+  .dir-b .checkbox.checked::after { content: '✓'; color: white; font-size: 12px; font-weight: 700; }
+  .dir-b .task-text { flex: 1; font-size: 16px; }
+  .dir-b .task-text.done { text-decoration: line-through; color: var(--text-done); }
+  .dir-b .task-actions { display: flex; gap: 8px; opacity: 0; transition: opacity 0.15s; }
+  .dir-b .task-card:hover .task-actions { opacity: 1; }
+  .dir-b .action-btn { background: var(--surface-alt); border: none; color: var(--text-2); width: 28px; height: 28px; border-radius: 6px; cursor: pointer; font-size: 14px; display: flex; align-items: center; justify-content: center; }
+  .dir-b .action-btn:hover { color: var(--error); }
+  .dir-b .search-bar { width: 100%; padding: 10px 16px 10px 38px; background: var(--surface); border: none; border-radius: 10px; font-size: 14px; color: var(--text-1); margin-top: 16px; outline: none; box-shadow: 0 1px 3px rgba(0,0,0,0.05); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%236B7280' viewBox='0 0 16 16'%3E%3Cpath d='M11.742 10.344a6.5 6.5 0 10-1.397 1.398h-.001l3.85 3.85a1 1 0 001.415-1.414l-3.85-3.85zm-5.242.156a5 5 0 110-10 5 5 0 010 10z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: 12px center; }
+  .dir-b .search-bar::placeholder { color: var(--text-2); }
+  .dir-b .footer-bar { display: flex; justify-content: space-between; align-items: center; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); }
+  .dir-b .footer-bar span { font-size: 13px; color: var(--text-2); }
+
+  /* ====== DIRECTION C: Ultra Minimal ====== */
+  .dir-c { --bg: #FFFFFF; --surface: #FFFFFF; --border: #F0F0F0; --border-focus: #D1D5DB; --text-1: #1A1A1A; --text-2: #999999; --text-done: #C0C0C0; --accent: #1A1A1A; --success: #1A1A1A; --error: #D14; }
+  .dir-c.dark { --bg: #111111; --surface: #111111; --border: #222222; --border-focus: #444444; --text-1: #E0E0E0; --text-2: #666666; --text-done: #444444; --accent: #E0E0E0; --success: #E0E0E0; --error: #F87171; }
+  .dir-c .mock { background: var(--bg); border-radius: 12px; padding: 48px 24px 32px; border: 1px solid var(--border); color: var(--text-1); }
+  .dir-c .mock-title { font-size: 14px; font-weight: 400; text-transform: uppercase; letter-spacing: 0.12em; color: var(--text-2); margin-bottom: 32px; }
+  .dir-c .mock-input { width: 100%; padding: 12px 0; background: transparent; border: none; border-bottom: 1px solid var(--border); font-size: 16px; color: var(--text-1); outline: none; transition: border-color 0.15s; }
+  .dir-c .mock-input:focus { border-bottom-color: var(--accent); }
+  .dir-c .mock-input::placeholder { color: var(--text-2); }
+  .dir-c .task-list { margin-top: 8px; }
+  .dir-c .task-item { display: flex; align-items: center; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--border); cursor: default; }
+  .dir-c .checkbox { width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--text-2); flex-shrink: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.15s; }
+  .dir-c .checkbox.checked { background: var(--success); border-color: var(--success); }
+  .dir-c .checkbox.checked::after { content: ''; display: block; width: 6px; height: 6px; background: var(--bg); border-radius: 50%; }
+  .dir-c .task-text { flex: 1; font-size: 16px; }
+  .dir-c .task-text.done { text-decoration: line-through; color: var(--text-done); }
+  .dir-c .task-delete { opacity: 0; color: var(--text-2); cursor: pointer; font-size: 16px; transition: opacity 0.15s; }
+  .dir-c .task-item:hover .task-delete { opacity: 1; }
+  .dir-c .search-bar { width: 100%; padding: 12px 0 12px 24px; background: transparent; border: none; border-bottom: 1px solid var(--border); font-size: 14px; color: var(--text-1); margin-top: 8px; outline: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='%23999999' viewBox='0 0 16 16'%3E%3Cpath d='M11.742 10.344a6.5 6.5 0 10-1.397 1.398h-.001l3.85 3.85a1 1 0 001.415-1.414l-3.85-3.85zm-5.242.156a5 5 0 110-10 5 5 0 010 10z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: 0 center; }
+  .dir-c .search-bar::placeholder { color: var(--text-2); }
+  .dir-c .footer-bar { display: flex; justify-content: space-between; align-items: center; margin-top: 24px; }
+  .dir-c .footer-bar span { font-size: 12px; color: var(--text-2); letter-spacing: 0.04em; }
+
+  /* Comparison panel */
+  .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; max-width: 1300px; margin: 0 auto; }
+  .compare-label { text-align: center; font-size: 13px; color: #6B7280; margin-bottom: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em; }
+  @media (max-width: 900px) { .compare-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <button class="active" onclick="show('a')">A: Minimal Float</button>
+  <button onclick="show('b')">B: Card Elevation</button>
+  <button onclick="show('c')">C: Ultra Minimal</button>
+  <button onclick="show('compare')">Compare</button>
+</nav>
+<button class="theme-toggle" onclick="toggleTheme()">🌙 Toggle Theme</button>
+
+<!-- DIRECTION A: Minimal Float -->
+<div class="panel active" id="panel-a">
+  <div class="direction">
+    <div class="direction-header">
+      <h2>Direction A: Minimal Float</h2>
+      <p>Clean borders, rounded corners, hover-reveal actions. Closest to Things 3 — airy, warm, inviting.</p>
+      <span class="tag" style="background:#3B82F620;color:#3B82F6;">Recommended</span>
+    </div>
+    <div class="dir-a" id="dir-a">
+      <div class="mock">
+        <div class="mock-title">bmad-todo</div>
+        <input class="mock-input" placeholder="Add a task..." readonly>
+        <div class="task-list">
+          <div class="task-item"><span class="drag-handle">⠿</span><span class="checkbox"></span><span class="task-text">Review pull request for auth module</span><span class="task-delete">×</span></div>
+          <div class="task-item"><span class="drag-handle">⠿</span><span class="checkbox"></span><span class="task-text">Write integration tests for API endpoints</span><span class="task-delete">×</span></div>
+          <div class="task-item"><span class="drag-handle">⠿</span><span class="checkbox checked"></span><span class="task-text done">Set up Docker compose for local dev</span><span class="task-delete">×</span></div>
+          <div class="task-item"><span class="drag-handle">⠿</span><span class="checkbox"></span><span class="task-text">Update README with setup instructions</span><span class="task-delete">×</span></div>
+          <div class="task-item"><span class="drag-handle">⠿</span><span class="checkbox checked"></span><span class="task-text done">Configure ESLint and Prettier</span><span class="task-delete">×</span></div>
+        </div>
+        <input class="search-bar" placeholder="Search tasks..." readonly>
+        <div class="footer-bar">
+          <span>3 active · 2 completed</span>
+          <button class="theme-btn">🌙 Dark</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DIRECTION B: Card Elevation -->
+<div class="panel" id="panel-b">
+  <div class="direction">
+    <div class="direction-header">
+      <h2>Direction B: Card Elevation</h2>
+      <p>Each task is a lifted card with shadow. Feels tactile and physical — emphasizes individual tasks. Closer to Linear's component feel.</p>
+      <span class="tag" style="background:#10B98120;color:#10B981;">Tactile</span>
+    </div>
+    <div class="dir-b" id="dir-b">
+      <div class="mock">
+        <div class="mock-title">bmad-todo</div>
+        <div class="mock-input-wrap">
+          <input class="mock-input" placeholder="Add a task..." readonly>
+        </div>
+        <div class="task-list">
+          <div class="task-card"><span class="checkbox"></span><span class="task-text">Review pull request for auth module</span><div class="task-actions"><span class="action-btn">×</span></div></div>
+          <div class="task-card"><span class="checkbox"></span><span class="task-text">Write integration tests for API endpoints</span><div class="task-actions"><span class="action-btn">×</span></div></div>
+          <div class="task-card"><span class="checkbox checked"></span><span class="task-text done">Set up Docker compose for local dev</span><div class="task-actions"><span class="action-btn">×</span></div></div>
+          <div class="task-card"><span class="checkbox"></span><span class="task-text">Update README with setup instructions</span><div class="task-actions"><span class="action-btn">×</span></div></div>
+          <div class="task-card"><span class="checkbox checked"></span><span class="task-text done">Configure ESLint and Prettier</span><div class="task-actions"><span class="action-btn">×</span></div></div>
+        </div>
+        <input class="search-bar" placeholder="Search tasks..." readonly>
+        <div class="footer-bar">
+          <span>3 active · 2 completed</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DIRECTION C: Ultra Minimal -->
+<div class="panel" id="panel-c">
+  <div class="direction">
+    <div class="direction-header">
+      <h2>Direction C: Ultra Minimal</h2>
+      <p>Lines and type only. No cards, no backgrounds, no borders on containers. Pure content — almost editorial. Monochrome accent.</p>
+      <span class="tag" style="background:#1A1A1A20;color:#888;">Editorial</span>
+    </div>
+    <div class="dir-c" id="dir-c">
+      <div class="mock">
+        <div class="mock-title">bmad-todo</div>
+        <input class="mock-input" placeholder="Add a task..." readonly>
+        <div class="task-list">
+          <div class="task-item"><span class="checkbox"></span><span class="task-text">Review pull request for auth module</span><span class="task-delete">×</span></div>
+          <div class="task-item"><span class="checkbox"></span><span class="task-text">Write integration tests for API endpoints</span><span class="task-delete">×</span></div>
+          <div class="task-item"><span class="checkbox checked"></span><span class="task-text done">Set up Docker compose for local dev</span><span class="task-delete">×</span></div>
+          <div class="task-item"><span class="checkbox"></span><span class="task-text">Update README with setup instructions</span><span class="task-delete">×</span></div>
+          <div class="task-item"><span class="checkbox checked"></span><span class="task-text done">Configure ESLint and Prettier</span><span class="task-delete">×</span></div>
+        </div>
+        <input class="search-bar" placeholder="Search tasks..." readonly>
+        <div class="footer-bar">
+          <span>3 active · 2 completed</span>
+          <span>light / dark</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- COMPARE -->
+<div class="panel" id="panel-compare">
+  <div class="direction-header" style="margin-bottom:24px;">
+    <h2>Side-by-Side Comparison</h2>
+    <p>Light theme (left) vs Dark theme (right) for each direction</p>
+  </div>
+
+  <div style="margin-bottom:32px;">
+    <div class="compare-label">Direction A: Minimal Float</div>
+    <div class="compare-grid">
+      <div class="dir-a">
+        <div class="mock">
+          <div class="mock-title">bmad-todo</div>
+          <input class="mock-input" placeholder="Add a task..." readonly>
+          <div class="task-list">
+            <div class="task-item"><span class="checkbox"></span><span class="task-text">Review pull request</span><span class="task-delete">×</span></div>
+            <div class="task-item"><span class="checkbox checked"></span><span class="task-text done">Docker compose setup</span><span class="task-delete">×</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="dir-a dark">
+        <div class="mock">
+          <div class="mock-title">bmad-todo</div>
+          <input class="mock-input" placeholder="Add a task..." readonly>
+          <div class="task-list">
+            <div class="task-item"><span class="checkbox"></span><span class="task-text">Review pull request</span><span class="task-delete">×</span></div>
+            <div class="task-item"><span class="checkbox checked"></span><span class="task-text done">Docker compose setup</span><span class="task-delete">×</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div style="margin-bottom:32px;">
+    <div class="compare-label">Direction B: Card Elevation</div>
+    <div class="compare-grid">
+      <div class="dir-b">
+        <div class="mock">
+          <div class="mock-title">bmad-todo</div>
+          <div class="mock-input-wrap"><input class="mock-input" placeholder="Add a task..." readonly></div>
+          <div class="task-list">
+            <div class="task-card"><span class="checkbox"></span><span class="task-text">Review pull request</span></div>
+            <div class="task-card"><span class="checkbox checked"></span><span class="task-text done">Docker compose setup</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="dir-b dark">
+        <div class="mock">
+          <div class="mock-title">bmad-todo</div>
+          <div class="mock-input-wrap"><input class="mock-input" placeholder="Add a task..." readonly></div>
+          <div class="task-list">
+            <div class="task-card"><span class="checkbox"></span><span class="task-text">Review pull request</span></div>
+            <div class="task-card"><span class="checkbox checked"></span><span class="task-text done">Docker compose setup</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="compare-label">Direction C: Ultra Minimal</div>
+    <div class="compare-grid">
+      <div class="dir-c">
+        <div class="mock">
+          <div class="mock-title">bmad-todo</div>
+          <input class="mock-input" placeholder="Add a task..." readonly>
+          <div class="task-list">
+            <div class="task-item"><span class="checkbox"></span><span class="task-text">Review pull request</span><span class="task-delete">×</span></div>
+            <div class="task-item"><span class="checkbox checked"></span><span class="task-text done">Docker compose setup</span><span class="task-delete">×</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="dir-c dark">
+        <div class="mock">
+          <div class="mock-title">bmad-todo</div>
+          <input class="mock-input" placeholder="Add a task..." readonly>
+          <div class="task-list">
+            <div class="task-item"><span class="checkbox"></span><span class="task-text">Review pull request</span><span class="task-delete">×</span></div>
+            <div class="task-item"><span class="checkbox checked"></span><span class="task-text done">Docker compose setup</span><span class="task-delete">×</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  function show(id) {
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
+    document.getElementById('panel-' + id).classList.add('active');
+    event.target.classList.add('active');
+  }
+  let dark = false;
+  function toggleTheme() {
+    dark = !dark;
+    ['dir-a','dir-b','dir-c'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.classList.toggle('dark', dark);
+    });
+  }
+</script>
+</body>
+</html>

@@ -12,7 +12,7 @@ purpose: "Token-efficient context for downstream PRD creation"
 - **Frontend:** React (vanilla Create React App or Vite) — simplest mainstream SPA framework
 - **Backend:** Express.js on Node.js — most straightforward REST API framework
 - **Database:** SQLite — zero-config, file-based, perfect for single-user; migration path to Postgres exists if multi-user needed later
-- **Rationale:** User explicitly chose "most simple and straightforward" — no TypeScript, no ORMs unless needed, no state management libraries beyond React built-ins
+- **Rationale:** User explicitly chose "most simple and straightforward" — TypeScript for type safety across frontend and backend, no ORMs unless needed, no state management libraries beyond React built-ins
 
 ## Delivery Requirements (from TASK.md)
 - Dockerfiles for frontend and backend with multi-stage builds, non-root users, health checks
@@ -44,7 +44,6 @@ purpose: "Token-efficient context for downstream PRD creation"
 - **Maybe later:** Basic keyboard shortcuts
 
 ## Rejected Ideas
-- TypeScript: adds complexity without sufficient payoff for this scope
 - PostgreSQL: overkill for single-user; SQLite is zero-config
 - State management library (Redux, Zustand): React useState/useEffect sufficient for this scale
 - Server-side rendering: unnecessary for a SPA with a handful of components
