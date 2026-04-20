@@ -1,6 +1,6 @@
 # Story 1.1: Project Scaffolding
 
-Status: ready-for-dev
+Status: complete
 
 ## Story
 
