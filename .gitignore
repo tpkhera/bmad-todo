@@ -1,0 +1,24 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+
+# Coverage reports
+coverage/
+
+# Database
+server/data/
+!server/data/.gitkeep
+
+# Environment variables
+.env
+.env.local
+
+# Editor
+.DS_Store
+.vscode/
+
+# Logs
+*.log
+npm-debug.log*
